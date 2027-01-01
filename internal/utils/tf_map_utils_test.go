@@ -1,4 +1,4 @@
-// Copyright SnapSoft 2026
+// Copyright SnapSoft 2027
 // SPDX-License-Identifier: MIT
 
 package utils

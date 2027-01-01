@@ -1,4 +1,4 @@
-// Copyright SnapSoft 2026
+// Copyright SnapSoft 2027
 // SPDX-License-Identifier: MIT
 
 package provider
@@ -42,12 +42,15 @@ func (d *variableDataSource) Metadata(_ context.Context, req datasource.Metadata
 
 func (d *variableDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		MarkdownDescription: "Extracts and merges all variables from the context stack, combining provider-level vars with namespace-level vars in top-down order.",
 		Attributes: map[string]schema.Attribute{
 			"context": schema.SingleNestedAttribute{
-				Required: true,
+				MarkdownDescription: "The context stack built by one or more `context_namespace` data sources. Must contain at least one namespace entry.",
+				Required:            true,
 				Attributes: map[string]schema.Attribute{
 					"stack": schema.ListNestedAttribute{
-						Required: true,
+						MarkdownDescription: "Ordered list of context stack elements.",
+						Required:            true,
 						Validators: []validator.List{
 							ctxvalidator.ContextStackOrderValidator(ctxmodel.ContextTypeLabel),
 						},
@@ -58,8 +61,9 @@ func (d *variableDataSource) Schema(_ context.Context, _ datasource.SchemaReques
 				},
 			},
 			"vars": schema.MapAttribute{
-				Computed:    true,
-				ElementType: types.StringType,
+				MarkdownDescription: "Merged variables from all stack elements, in top-down order. Provider-level vars are the lowest priority; deeper namespace vars override higher ones on key conflicts.",
+				Computed:            true,
+				ElementType:         types.StringType,
 			},
 		},
 	}

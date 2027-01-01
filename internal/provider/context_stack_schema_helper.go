@@ -1,4 +1,4 @@
-// Copyright SnapSoft 2026
+// Copyright SnapSoft 2027
 // SPDX-License-Identifier: MIT
 
 package provider
@@ -11,50 +11,67 @@ import (
 	"github.com/snapsoft/terraform-provider-context/internal/context/ctxvalidator"
 )
 
+// Descriptions of the mapper attributes, shared by the provider and data source schemas.
+const (
+	mapperNameDescription         = "Human-readable name for the mapper, used in error messages."
+	mapperRunConditionDescription = "JQ expression that receives `{context, stack, vars}` and must return a boolean. The mapper runs only when this evaluates to `true`."
+	mapperFunctionDescription     = "JQ expression that receives `{context, stack, vars}` and must return a new `context` object."
+)
+
 // contextStackElementAttributes returns the shared schema attributes for context stack elements.
 // Used consistently across all data sources that accept a context stack.
 func contextStackElementAttributes() map[string]schema.Attribute {
 	return map[string]schema.Attribute{
 		"name": schema.StringAttribute{
-			Required: true,
+			MarkdownDescription: "The name of this stack element.",
+			Required:            true,
 		},
 		"type": schema.StringAttribute{
-			Required: true,
+			MarkdownDescription: "The context type of this stack element. Must be `ns` (namespace) or `lb` (label).",
+			Required:            true,
 			Validators: []validator.String{
 				ctxvalidator.ContextTypeValueValidator(),
 			},
 		},
 		"vars": schema.MapAttribute{
-			Optional:    true,
-			ElementType: types.StringType,
+			MarkdownDescription: "Variables attached to this stack element.",
+			Optional:            true,
+			ElementType:         types.StringType,
 		},
 		"mappers": schema.ListNestedAttribute{
-			Optional: true,
+			MarkdownDescription: "Mapper functions attached to this stack element.",
+			Optional:            true,
 			NestedObject: schema.NestedAttributeObject{
 				Attributes: map[string]schema.Attribute{
 					"name": schema.StringAttribute{
-						Required: true,
+						MarkdownDescription: mapperNameDescription,
+						Required:            true,
 					},
 					"run_condition": schema.StringAttribute{
-						Optional: true,
+						MarkdownDescription: mapperRunConditionDescription,
+						Optional:            true,
 					},
 					"function": schema.StringAttribute{
-						Required: true,
+						MarkdownDescription: mapperFunctionDescription,
+						Required:            true,
 					},
 				},
 			},
 		},
 		"id_casing": schema.StringAttribute{
-			Optional: true,
+			MarkdownDescription: "Casing style override for this stack element. One of: `kebab-case`, `snake_case`, `camelCase`, `PascalCase`.",
+			Optional:            true,
 			Validators: []validator.String{
 				stringvalidator.OneOf(ctxvalidator.ValidIdCasingValues...),
 			},
 		},
 		"id_prefix": schema.StringAttribute{
-			Optional: true,
+			MarkdownDescription: "ID prefix override for this stack element.",
+			Optional:            true,
 		},
 		"include_resource_type_in_id": schema.BoolAttribute{
-			Optional: true,
+			MarkdownDescription: "Whether to include the resource type in the ID for this stack element.",
+			Optional:            true,
 		},
 	}
 }

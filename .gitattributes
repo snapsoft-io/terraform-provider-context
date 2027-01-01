@@ -1,0 +1,2 @@
+# Keep LF everywhere: CRLF breaks the multi-line task scripts in mise.toml.
+* text=auto eol=lf
