@@ -22,6 +22,8 @@ updates:
       github-actions:
         patterns:
           - "*"
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: "gomod"
     directories:
@@ -46,3 +48,5 @@ updates:
       gomod:
         patterns:
           - "*"
+    cooldown:
+      default-days: 7
