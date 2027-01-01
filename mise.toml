@@ -5,7 +5,7 @@
 [tools]
 # Tools Registry: https://mise.jdx.dev/registry.html#tools
 opentofu = "1.11"
-go = "1.26"
+go = "1.26.12"
 
 [settings]
 # Settings: https://mise.jdx.dev/configuration/settings.html
@@ -31,6 +31,32 @@ usage = '''
 arg "<dependency>" help="Go dependency URL"
 '''
 run = "go get ${usage_dependency}"
+
+[tasks.update-dependencies]
+description = "Updates the direct go dependencies and sets the go version in every go.mod to the mise-managed one"
+run = '''
+set -eu
+
+# Fail instead of downloading a newer Go when a dependency needs one: bump go in [tools] first.
+export GOTOOLCHAIN=local
+
+go_version=$(go env GOVERSION)
+go_version=${go_version#go}
+
+for module in . ./tools; do
+  echo "Updating $module (go $go_version)"
+  (
+    cd "$module"
+    go mod edit -go="$go_version" -toolchain=none
+
+    # Direct dependencies only: Go selects the indirect versions they were released with.
+    # "raw" keeps mise from parsing the Go template.
+    dependencies=$(go list -m -f '{% raw %}{{if not (or .Main .Indirect)}}{{.Path}}{{end}}{% endraw %}' all)
+    go get $dependencies
+    go mod tidy
+  )
+done
+'''
 
 [tasks.clean-dependencies]
 description = "Cleans up the go dependencies"

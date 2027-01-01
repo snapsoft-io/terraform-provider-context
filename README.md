@@ -53,13 +53,21 @@ mise run tf-plan
 
 This section outlines the preconfigured mise commands that streamline the provider's development workflow. These commands cover essential tasks such as managing dependencies, running tests, and generating documentation.
 
-### Adding and Clearing Dependencies
+### Adding, Updating and Clearing Dependencies
 
 To add a new dependency `github.com/author/dependency` to your Terraform provider:
 
 ```shell
 mise run add-dependency github.com/author/dependency
 ```
+
+To update the direct Go dependencies, and set the Go version in both `go.mod` files to the one mise installs from `mise.toml`, run:
+
+```shell
+mise run update-dependencies
+```
+
+To update Go itself, change its version in `mise.toml` first. The task fails if a dependency needs a newer Go version than that.
 
 To clean up and synchronize the project's dependency files (go.mod and go.sum) with your actual source code run the following command:
 

@@ -2,11 +2,8 @@ name: PR Code Quality Checks
 run-name: "${{ github.actor }} is running workflow against commit: ${{ github.sha }}"
 on:
   workflow_dispatch:
+  # No path filter: this is a required check, and a skipped workflow leaves it pending forever.
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - 'README.md'
-      - 'LICENSE'
 
 # See: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions
 permissions: {}
@@ -33,7 +30,8 @@ jobs:
         uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
         with:
           install: true
-          cache: true
+          # No shared cache in workflow, to rule out cache poisoning.
+          cache: false
 
       - name: Go install
         run: mise run install-dependencies
