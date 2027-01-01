@@ -88,7 +88,7 @@ jobs:
 
   pr-handle:
     needs: pr-prepare
-    runs-on: ${{ vars.RUNNER }}
+    runs-on: ubuntu-latest
 
     permissions:
       pull-requests: write
