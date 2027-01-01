@@ -2,63 +2,166 @@ name: PR Automation
 run-name: "${{ github.actor }} is running workflow against PR: ${{ github.event.pull_request.title }}"
 on:
   pull_request:
-    types: [opened]
+    types:
+      - opened
+      - reopened
 
-permissions:
-  pull-requests: write
-  contents: write
+# See: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  pr-handle:
+  pr-prepare:
     runs-on: ubuntu-latest
+
+    permissions:
+      pull-requests: write
+      issues: write
+      contents: read
+
+    outputs:
+      config: ${{ steps.config.outputs.config }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Ensure labels exist
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const labelsToEnsure = [
+              { name: 'size-small', color: 'c2e0c6', description: 'PR Automation Workflow related' },
+              { name: 'size-medium', color: 'fef2c0', description: 'PR Automation Workflow related' },
+              { name: 'size-large', color: 'f9d0c4', description: 'PR Automation Workflow related' },
+              { name: 'automation', color: 'ededed', description: 'PR Automation Workflow related' },
+              { name: 'human', color: 'ededed', description: 'PR Automation Workflow related' }
+            ];
+
+            const existingLabels = await github.paginate(github.rest.issues.listLabelsForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              per_page: 100
+            });
+
+            const existingNames = new Set(existingLabels.map((item) => item.name));
+
+            for (const label of labelsToEnsure) {
+              if (existingNames.has(label.name)) {
+                continue;
+              }
+
+              try {
+                await github.rest.issues.createLabel({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  name: label.name,
+                  color: label.color,
+                  description: label.description
+                });
+                console.log(`Created label: ${label.name}`);
+              } catch (error) {
+                if (error.status === 422) {
+                  console.log(`Label already exists: ${label.name}`);
+                  continue;
+                }
+
+                if (error.status === 403) {
+                  console.log(`Skipping label creation due to permission restrictions: ${label.name}`);
+                  continue;
+                }
+
+                throw error;
+              }
+            }
 
       - name: Load config
         id: config
         run: |
-          CONFIG=$(cat .github/config/pr-automation.yaml | yq -o json -I=0)
+          CONFIG=$(cat .github/config/pr-automation-config.yaml | yq -o json -I=0)
           echo "config=$CONFIG" >> $GITHUB_OUTPUT
-          DEFAULT_ASSIGNEE=$(echo "$CONFIG" | jq -r '.default_assignee // ""')
-          echo "has_assignee=$([[ -n "$DEFAULT_ASSIGNEE" ]] && echo 'true' || echo 'false')" >> $GITHUB_OUTPUT
 
+  pr-handle:
+    needs: pr-prepare
+    runs-on: ${{ vars.RUNNER }}
+
+    permissions:
+      pull-requests: write
+      issues: write
+
+    steps:
       - name: Assign default user
-        if: steps.config.outputs.has_assignee == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          CONFIG: ${{ steps.config.outputs.config }}
+          CONFIG: ${{ needs.pr-prepare.outputs.config }}
         with:
           script: |
             const config = JSON.parse(process.env.CONFIG);
-            github.rest.issues.addAssignees({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              assignees: [config.default_assignee]
-            })
+            const defaultAssignee = (config.default_assignee || '').trim();
+            const author = (context.payload.pull_request.user.login || '').trim();
 
-      - name: Add appropriate label
-        if: steps.config.outputs.has_assignee == 'true'
+            const candidates = [...new Set([defaultAssignee, author].filter(Boolean))];
+
+            if (candidates.length === 0) {
+              console.log('No assignee candidates found; skipping assignment');
+              return;
+            }
+
+            for (const assignee of candidates) {
+              try {
+                await github.rest.issues.addAssignees({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: context.issue.number,
+                  assignees: [assignee]
+                });
+
+                console.log(`Assigned PR to: ${assignee}`);
+                return;
+              } catch (error) {
+                if ([403, 404, 422].includes(error.status)) {
+                  console.log(`Assignee ${assignee} unavailable, trying fallback if any: ${error.message}`);
+                  continue;
+                }
+
+                throw error;
+              }
+            }
+
+            console.log('Could not assign default assignee or PR author; continuing without assignee');
+
+      - name: Add creator type label
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const isDependabot = context.actor === 'dependabot[bot]';
             const label = isDependabot ? 'automation' : 'human';
 
-            github.rest.issues.addLabels({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                labels: [label]
-            });
+            try {
+              await github.rest.issues.addLabels({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  issue_number: context.issue.number,
+                  labels: [label]
+              });
+            } catch (error) {
+              if ([403, 404, 422].includes(error.status)) {
+                console.log(`Skipping actor label ${label}: ${error.message}`);
+                return;
+              }
 
-      - name: Auto-label based on diff size
-        if: steps.config.outputs.has_assignee == 'true'
+              throw error;
+            }
+
+      - name: Add diff size label
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          CONFIG: ${{ steps.config.outputs.config }}
+          CONFIG: ${{ needs.pr-prepare.outputs.config }}
         with:
           script: |
             const config = JSON.parse(process.env.CONFIG);
@@ -74,18 +177,26 @@ jobs:
               label = 'size-large';
             }
 
-            github.rest.issues.addLabels({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              labels: [label]
-            });
+            try {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                labels: [label]
+              });
+            } catch (error) {
+              if ([403, 404, 422].includes(error.status)) {
+                console.log(`Skipping size label ${label}: ${error.message}`);
+                return;
+              }
+
+              throw error;
+            }
 
       - name: Request reviewers (excluding PR author)
-        if: steps.config.outputs.has_assignee == 'true'
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
-          CONFIG: ${{ steps.config.outputs.config }}
+          CONFIG: ${{ needs.pr-prepare.outputs.config }}
         with:
           script: |
             const config = JSON.parse(process.env.CONFIG);
@@ -99,10 +210,19 @@ jobs:
             const filtered = config.reviewers.filter(r => r !== author);
 
             if (filtered.length > 0) {
-              github.rest.pulls.requestReviewers({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                pull_number: context.issue.number,
-                reviewers: filtered
-              });
+              try {
+                await github.rest.pulls.requestReviewers({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  pull_number: context.issue.number,
+                  reviewers: filtered
+                });
+              } catch (error) {
+                if ([403, 404, 422].includes(error.status)) {
+                  console.log(`Skipping reviewer request: ${error.message}`);
+                  return;
+                }
+
+                throw error;
+              }
             }
