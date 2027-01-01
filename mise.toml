@@ -4,7 +4,7 @@
 
 [tools]
 # Tools Registry: https://mise.jdx.dev/registry.html#tools
-opentofu = "1.11"
+opentofu = "1.12.3"
 go = "1.26.12"
 
 [settings]
@@ -104,10 +104,6 @@ depends = ["tf-config"]
 # Testing Tasks
 # ============================================================================
 
-[tasks.test-all]
-description = "Runs all the acceptance tests"
-run = "TF_ACC=1 TF_ACC_TERRAFORM_PATH=\"$(command -v tofu)\" go test -count=1 -v ./..."
-
 [tasks.test]
 description = "Runs a specific test"
 dir = "{{cwd}}"
@@ -116,6 +112,10 @@ arg "<testname>" help="Test function name"
 flag "--path <path>" help="Relative path to directory that contins the test function" default="."
 '''
 run = "TF_ACC=1 TF_ACC_TERRAFORM_PATH=\"$(command -v tofu)\" go test -count=1 -v -run=${usage_testname} ${usage_path}"
+
+[tasks.test-all]
+description = "Runs all the acceptance tests"
+run = "TF_ACC=1 TF_ACC_TERRAFORM_PATH=\"$(command -v tofu)\" go test -count=1 -v ./..."
 
 # ============================================================================
 # Go Documentation Tasks

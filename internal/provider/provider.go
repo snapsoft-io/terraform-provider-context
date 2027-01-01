@@ -49,44 +49,54 @@ func (p *contextProvider) Metadata(ctx context.Context, req provider.MetadataReq
 
 func (p *contextProvider) Schema(ctx context.Context, req provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		MarkdownDescription: "The context provider helps standardise resource naming and tagging across your Terraform configurations by building a composable context stack that propagates through modules and environments.",
 		Attributes: map[string]schema.Attribute{
 			"mappers": schema.ListNestedAttribute{
-				Optional: true,
+				MarkdownDescription: "Inline JQ-based mapper functions applied when `context_label` evaluates the stack. Mutually exclusive with `mappers_file_path`.",
+				Optional:            true,
 				Validators: []validator.List{
 					ctxvalidator.JqSyntaxValidator(),
 				},
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"name": schema.StringAttribute{
-							Required: true,
+							MarkdownDescription: mapperNameDescription,
+							Required:            true,
 						},
 						"run_condition": schema.StringAttribute{
-							Optional: true,
+							MarkdownDescription: mapperRunConditionDescription,
+							Optional:            true,
 						},
 						"function": schema.StringAttribute{
-							Required: true,
+							MarkdownDescription: mapperFunctionDescription,
+							Required:            true,
 						},
 					},
 				},
 			},
 			"mappers_file_path": schema.StringAttribute{
-				Optional: true,
+				MarkdownDescription: "Path to a JSON file containing mapper function definitions. Mutually exclusive with `mappers`.",
+				Optional:            true,
 			},
 			"vars": schema.MapAttribute{
-				Optional:    true,
-				ElementType: types.StringType,
+				MarkdownDescription: "Provider-level variables available to all mappers. Namespace-level `vars` take precedence on key conflicts.",
+				Optional:            true,
+				ElementType:         types.StringType,
 			},
 			"id_casing": schema.StringAttribute{
-				Optional: true,
+				MarkdownDescription: "Casing style applied to generated IDs. Accepted values: `kebab-case` (default), `snake_case`, `camelCase`, `PascalCase`. Can be overridden per `context_namespace` data source.",
+				Optional:            true,
 				Validators: []validator.String{
 					stringvalidator.OneOf(ctxvalidator.ValidIdCasingValues...),
 				},
 			},
 			"id_prefix": schema.StringAttribute{
-				Optional: true,
+				MarkdownDescription: "Fixed string prepended to every generated ID. Can be overridden per `context_namespace` data source.",
+				Optional:            true,
 			},
 			"include_resource_type_in_id": schema.BoolAttribute{
-				Optional: true,
+				MarkdownDescription: "When `true`, the `resource_type` value from `context_label` is appended to the generated ID. Can be overridden per `context_namespace` data source.",
+				Optional:            true,
 			},
 		},
 	}

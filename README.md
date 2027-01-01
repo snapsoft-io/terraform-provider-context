@@ -103,6 +103,8 @@ To generate or update documentation, run:
 mise run generate-doc
 ```
 
+Do not edit the files in `docs/`, because they are overwritten. Change their sources instead: page text in `templates/`, code examples in `examples/`, and attribute descriptions in the provider schemas (`MarkdownDescription`).
+
 ## Releases
 
 To release a new version of the provider, you have to create a tag locally, annotated and signed, from the main branch, following semver format, and push it to GitHub.  

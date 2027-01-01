@@ -42,15 +42,19 @@ func (d *namespaceDataSource) Metadata(_ context.Context, req datasource.Metadat
 
 func (d *namespaceDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		MarkdownDescription: "Adds a namespace entry to the context stack and propagates optional ID-shaping settings (id_casing, id_prefix, include_resource_type_in_id) to downstream context_label data sources.",
 		Attributes: map[string]schema.Attribute{
 			"name": schema.StringAttribute{
-				Required: true,
+				MarkdownDescription: "The name of this namespace entry. Becomes part of the generated resource ID.",
+				Required:            true,
 			},
 			"context": schema.SingleNestedAttribute{
-				Required: true,
+				MarkdownDescription: "The current context stack. Pass `{ stack = [] }` to start a new stack, or pass the `context` output of a previous `context_namespace` to extend an existing one. When read, contains the updated context stack with this namespace appended. Pass this to the next `context_namespace` or to a `context_label`.",
+				Required:            true,
 				Attributes: map[string]schema.Attribute{
 					"stack": schema.ListNestedAttribute{
-						Required: true,
+						MarkdownDescription: "Ordered list of context stack elements.",
+						Required:            true,
 						Validators: []validator.List{
 							ctxvalidator.ContextStackOrderValidator(ctxmodel.ContextTypeNamespace),
 						},
@@ -61,36 +65,44 @@ func (d *namespaceDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 				},
 			},
 			"vars": schema.MapAttribute{
-				Optional:    true,
-				ElementType: types.StringType,
+				MarkdownDescription: "Variables scoped to this namespace. Available as `.vars` inside mapper functions. Override provider-level vars on key conflicts.",
+				Optional:            true,
+				ElementType:         types.StringType,
 			},
 			"mappers": schema.ListNestedAttribute{
-				Optional: true,
+				MarkdownDescription: "JQ-based mapper functions attached to this namespace. Applied bottom-up when `context_label` runs.",
+				Optional:            true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"name": schema.StringAttribute{
-							Required: true,
+							MarkdownDescription: mapperNameDescription,
+							Required:            true,
 						},
 						"run_condition": schema.StringAttribute{
-							Optional: true,
+							MarkdownDescription: mapperRunConditionDescription,
+							Optional:            true,
 						},
 						"function": schema.StringAttribute{
-							Required: true,
+							MarkdownDescription: mapperFunctionDescription,
+							Required:            true,
 						},
 					},
 				},
 			},
 			"id_casing": schema.StringAttribute{
-				Optional: true,
+				MarkdownDescription: "Casing style for generated IDs. One of: `kebab-case` (default), `snake_case`, `camelCase`, `PascalCase`. Overrides the provider-level default. The value from the deepest namespace in the stack wins.",
+				Optional:            true,
 				Validators: []validator.String{
 					stringvalidator.OneOf(ctxvalidator.ValidIdCasingValues...),
 				},
 			},
 			"id_prefix": schema.StringAttribute{
-				Optional: true,
+				MarkdownDescription: "Fixed string prepended to the generated ID. Overrides the provider-level default. The value from the deepest namespace in the stack wins.",
+				Optional:            true,
 			},
 			"include_resource_type_in_id": schema.BoolAttribute{
-				Optional: true,
+				MarkdownDescription: "When `true`, the `resource_type` value from the downstream `context_label` is appended to the generated ID. Overrides the provider-level default. The value from the deepest namespace in the stack wins.",
+				Optional:            true,
 			},
 		},
 	}
