@@ -39,7 +39,7 @@ The provider is built around a few key elements that work together to build and 
 4. Build the provider using the Mise command:
 
 ```shell
-mise run install
+mise run install-dependencies
 ```
 
 5. Navigate to `examples` folder and choose an example tf file

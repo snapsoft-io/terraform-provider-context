@@ -1,6 +1,15 @@
+# ============================================================================
+# Configuration
+# ============================================================================
+
 [tools]
-opentofu = '1.11'
-go = '1.26'
+# Tools Registry: https://mise.jdx.dev/registry.html#tools
+opentofu = "1.11"
+go = "1.26"
+
+[settings]
+# Settings: https://mise.jdx.dev/configuration/settings.html
+minimum_release_age = "7d"
 
 [env]
 GOBIN = "{{config_root}}/.bin/"
@@ -8,7 +17,11 @@ TF_CLI_CONFIG_FILE = "{{config_root}}/.terraform.tfrc"
 # Acceptance tests (terraform-plugin-testing) run against OpenTofu, see TF_ACC_TERRAFORM_PATH in the test tasks.
 TF_ACC_PROVIDER_HOST = "registry.opentofu.org"
 
-[tasks.install]
+# ============================================================================
+# Tasks
+# ============================================================================
+
+[tasks.install-dependencies]
 description = "Installs the Terraform provider"
 run = "go install ."
 

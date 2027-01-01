@@ -36,7 +36,7 @@ jobs:
           cache: true
 
       - name: Go install
-        run: mise run install
+        run: mise run install-dependencies
 
       - name: Run Go checks
         run: mise run test-all
