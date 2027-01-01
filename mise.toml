@@ -5,7 +5,7 @@
 [tools]
 # Tools Registry: https://mise.jdx.dev/registry.html#tools
 opentofu = "1.12.3"
-go = "1.26.12"
+go = "1.27.5"
 
 [settings]
 # Settings: https://mise.jdx.dev/configuration/settings.html
