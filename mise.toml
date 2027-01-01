@@ -31,7 +31,7 @@ description = "Adds a new dependency to the Terraform provider"
 usage = '''
 arg "<dependency>" help="Go dependency URL"
 '''
-run = "go get ${usage_dependency}"
+run = "go get \"${usage_dependency}\""
 
 [tasks."go:dependency:update-all"]
 description = "Updates the direct go dependencies and sets the go version in every go.mod to the mise-managed one"
@@ -92,8 +92,8 @@ run = '''
 tf_dirs=$(find ./examples -name "*.tf" -type f -exec dirname {} \; | sort -u)
 
 if [ -z "$tf_dirs" ]; then
-  echo "No directories with .tf files found"
-  exit 0
+  echo "No directories with .tf files found" >&2
+  exit 1
 fi
 
 # Run tofu plan in each directory. No init: the examples only use this provider, which dev_overrides supplies.
@@ -107,7 +107,7 @@ done
 depends = ["tf:config", "go:dependency:install"]
 
 [tasks."tf:docs"]
-description = "Generates documentation"
+description = "Updates the copyright headers and generates documentation"
 dir = "./tools"
 run = "go generate ./..."
 depends = ["go:headers"]

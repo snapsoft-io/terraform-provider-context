@@ -105,7 +105,7 @@ mise run go:headers
 
 ### Generate documentation
 
-To generate or update documentation, run:
+To generate or update documentation, run the following command. It also runs `go:headers`:
 
 ```shell
 mise run tf:docs
