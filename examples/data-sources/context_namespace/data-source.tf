@@ -53,19 +53,19 @@ data "context_namespace" "env_pascal" {
 # The resource_type value comes from the context_label data source.
 
 data "context_namespace" "env_with_rtype" {
-  name                     = "production"
+  name                        = "production"
   include_resource_type_in_id = true
-  context                  = { stack = [] }
+  context                     = { stack = [] }
 }
 
 # ── Combining all three ID-shaping attributes ─────────────────────────────────
 
 data "context_namespace" "env_full" {
-  name                     = "staging"
-  id_prefix                = "acme"
-  id_casing                = "snake_case"
+  name                        = "staging"
+  id_prefix                   = "acme"
+  id_casing                   = "snake_case"
   include_resource_type_in_id = true
-  context                  = { stack = [] }
+  context                     = { stack = [] }
 }
 
 # ── vars: namespace-scoped variables, available to mappers at evaluation time ──

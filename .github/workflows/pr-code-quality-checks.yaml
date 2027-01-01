@@ -2,11 +2,11 @@ name: PR Code Quality Checks
 run-name: "${{ github.actor }} is running workflow against commit: ${{ github.sha }}"
 on:
   workflow_dispatch:
+  # No path filter: this is a required check, and a skipped workflow leaves it pending forever.
   pull_request:
-    paths-ignore:
-      - 'docs/**'
-      - 'README.md'
-      - 'LICENSE'
+
+# See: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -17,21 +17,30 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    permissions:
+      contents: read
+
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Mise install
-        uses: jdx/mise-action@6d1e696aa24c1aa1bcc1adea0212707c71ab78a8
+        uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
         with:
           install: true
-          cache: true
+          # No shared cache in workflow, to rule out cache poisoning.
+          cache: false
+
+      - name: Run Go lint
+        run: mise run go:lint
 
       - name: Go install
-        run: mise run install
+        run: mise run go:dependency:install
 
       - name: Run Go checks
-        run: mise run test-all
+        run: mise run go:test-all
 
       - name: Run Terraform / OpenTofu checks
-        run: mise run tf-plan-all
+        run: mise run tf:plan-all

@@ -39,32 +39,40 @@ The provider is built around a few key elements that work together to build and 
 4. Build the provider using the Mise command:
 
 ```shell
-mise run install
+mise run go:dependency:install
 ```
 
 5. Navigate to `examples` folder and choose an example tf file
 6. Run the following Mise command inside the chosen example directory to plan the Terraform/OpenTofu code:
 
 ```shell
-mise run tf-plan
+mise run tf:plan
 ```
 
 ## Developing the Provider
 
 This section outlines the preconfigured mise commands that streamline the provider's development workflow. These commands cover essential tasks such as managing dependencies, running tests, and generating documentation.
 
-### Adding and Clearing Dependencies
+### Adding, Updating and Clearing Dependencies
 
 To add a new dependency `github.com/author/dependency` to your Terraform provider:
 
 ```shell
-mise run add-dependency github.com/author/dependency
+mise run go:dependency:add github.com/author/dependency
 ```
 
-To clean up and synchronize the project's dependency files (go.mod and go.sum) with your actual source code run the following command:
+To update the direct Go dependencies, and set the Go version in both `go.mod` files to the one mise installs from `mise.toml`, run:
 
 ```shell
-mise run clean-dependencies
+mise run go:dependency:update-all
+```
+
+To update Go itself, change its version in `mise.toml` first. The task fails if a dependency needs a newer Go version than that.
+
+To clean up and synchronize the project's dependency files (both `go.mod` and `go.sum` pairs) with your actual source code run the following command:
+
+```shell
+mise run go:dependency:clean
 ```
 
 ### Run Acceptance Tests
@@ -72,28 +80,38 @@ mise run clean-dependencies
 To run all of the tests for the provider execute the following command:
 
 ```shell
-mise run test-all
+mise run go:test-all
 ```
 
 To only run a specific test execute the following command:
 
 ```shell
-mise run test <test function name> --path <relative path to the test directory>
+mise run go:test <test function name> --path <relative path to the test directory>
 ```
 
 If you in the directory where the test is located the  `--path` flag can be skipped:
 
 ```shell
-mise run test <test function name>
+mise run go:test <test function name>
+```
+
+### Update copyright headers
+
+To add missing copyright headers and update the years in the existing ones, run:
+
+```shell
+mise run go:headers
 ```
 
 ### Generate documentation
 
-To generate or update documentation, run:
+To generate or update documentation, run the following command. It also runs `go:headers`:
 
 ```shell
-mise run generate-doc
+mise run tf:docs
 ```
+
+Do not edit the files in `docs/`, because they are overwritten. Change their sources instead: page text in `templates/`, code examples in `examples/`, and attribute descriptions in the provider schemas (`MarkdownDescription`).
 
 ## Releases
 

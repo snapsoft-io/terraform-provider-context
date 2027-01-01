@@ -1,4 +1,4 @@
-// Copyright SnapSoft 2026
+// Copyright SnapSoft 2027
 // SPDX-License-Identifier: MIT
 
 package provider
@@ -50,21 +50,26 @@ func (d *labelDataSource) Metadata(_ context.Context, req datasource.MetadataReq
 
 func (d *labelDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		MarkdownDescription: "Reads the context stack built by one or more context_namespace data sources and produces a canonical resource ID and a tags map.",
 		Attributes: map[string]schema.Attribute{
 			"name": schema.StringAttribute{
-				Required: true,
+				MarkdownDescription: "The name of this resource label. Included in the generated ID.",
+				Required:            true,
 			},
 			"resource_type": schema.StringAttribute{
-				Required: true,
+				MarkdownDescription: "The type of the resource being labelled (e.g. `s3-bucket`). Included in the ID when `include_resource_type_in_id = true` on the active namespace or provider.",
+				Required:            true,
 				Validators: []validator.String{
 					stringvalidator.LengthAtLeast(2),
 				},
 			},
 			"context": schema.SingleNestedAttribute{
-				Required: true,
+				MarkdownDescription: "The context stack built by one or more `context_namespace` data sources. Must contain at least one namespace entry.",
+				Required:            true,
 				Attributes: map[string]schema.Attribute{
 					"stack": schema.ListNestedAttribute{
-						Required: true,
+						MarkdownDescription: "Ordered list of context stack elements. Must contain at least one `ns` (namespace) entry.",
+						Required:            true,
 						Validators: []validator.List{
 							ctxvalidator.ContextStackOrderValidator(ctxmodel.ContextTypeLabel),
 						},
@@ -75,12 +80,14 @@ func (d *labelDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, 
 				},
 			},
 			"id": schema.StringAttribute{
-				Computed: true,
+				MarkdownDescription: "The computed resource identifier, derived from namespace names and shaped by `id_casing`, `id_prefix`, and `include_resource_type_in_id`. Overridden by a mapper that sets `context.outputs.id`.",
+				Computed:            true,
 			},
 			"tags": schema.MapAttribute{
-				Computed:    true,
-				Optional:    true,
-				ElementType: types.StringType,
+				MarkdownDescription: "Additional tags merged with the computed tags. Explicit values win on key conflicts with mapper-produced tags. When read, contains the computed tags map: defaults to `{ Name = <id> }`, enriched by mapper functions and merged with any explicitly provided `tags`.",
+				Computed:            true,
+				Optional:            true,
+				ElementType:         types.StringType,
 			},
 		},
 	}
@@ -164,7 +171,10 @@ func (d *labelDataSource) Read(ctx context.Context, req datasource.ReadRequest, 
 		return
 	}
 	dataSource.Id = types.StringValue(contextOutput.Id)
-	dataSource.Tags, err = utils.MergeTfMaps(dataSource.Tags, tagMap)
+	// NOTE (CSLB-25): fix discovered while writing acceptance tests. The documented contract for the
+	// `tags` argument is that explicitly provided values win on key conflicts with computed/mapper tags,
+	// but the arguments were previously passed in the opposite order (computed tags won).
+	dataSource.Tags, err = utils.MergeTfMaps(tagMap, dataSource.Tags)
 	if err != nil {
 		diags.AddError("Failed to merge context tags with currently given tags", err.Error())
 		resp.Diagnostics.Append(diags...)

@@ -1,7 +1,8 @@
 version: 2
 updates:
   - package-ecosystem: "github-actions"
-    directory: "/.github"
+    # "/" makes Dependabot scan .github/workflows; "/.github" finds no actions.
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -22,10 +23,13 @@ updates:
       github-actions:
         patterns:
           - "*"
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: "gomod"
     directories:
       - "/"
+      - "/tools"
     schedule:
       interval: "weekly"
       day: "monday"
@@ -46,3 +50,5 @@ updates:
       gomod:
         patterns:
           - "*"
+    cooldown:
+      default-days: 7
