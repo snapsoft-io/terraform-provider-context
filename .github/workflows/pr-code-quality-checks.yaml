@@ -33,11 +33,14 @@ jobs:
           # No shared cache in workflow, to rule out cache poisoning.
           cache: false
 
+      - name: Run Go lint
+        run: mise run go:lint
+
       - name: Go install
-        run: mise run install-dependencies
+        run: mise run go:dependency:install
 
       - name: Run Go checks
-        run: mise run test-all
+        run: mise run go:test-all
 
       - name: Run Terraform / OpenTofu checks
-        run: mise run tf-plan-all
+        run: mise run tf:plan-all

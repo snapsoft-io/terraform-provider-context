@@ -6,6 +6,7 @@
 # Tools Registry: https://mise.jdx.dev/registry.html#tools
 opentofu = "1.12.3"
 go = "1.27.5"
+golangci-lint = "2.16.0"
 
 [settings]
 # Settings: https://mise.jdx.dev/configuration/settings.html
@@ -18,21 +19,21 @@ TF_CLI_CONFIG_FILE = "{{config_root}}/.terraform.tfrc"
 TF_ACC_PROVIDER_HOST = "registry.opentofu.org"
 
 # ============================================================================
-# Go Dependency Management Tasks
+# Dependency Management Tasks
 # ============================================================================
 
-[tasks.install-dependencies]
+[tasks."go:dependency:install"]
 description = "Installs the Terraform provider"
 run = "go install ."
 
-[tasks.add-dependency]
+[tasks."go:dependency:add"]
 description = "Adds a new dependeny to the Terraform provider"
 usage = '''
 arg "<dependency>" help="Go dependency URL"
 '''
 run = "go get ${usage_dependency}"
 
-[tasks.update-dependencies]
+[tasks."go:dependency:update-all"]
 description = "Updates the direct go dependencies and sets the go version in every go.mod to the mise-managed one"
 run = '''
 set -eu
@@ -58,7 +59,7 @@ for module in . ./tools; do
 done
 '''
 
-[tasks.clean-dependencies]
+[tasks."go:dependency:clean"]
 description = "Cleans up the go dependencies"
 run = "go mod tidy"
 
@@ -66,20 +67,20 @@ run = "go mod tidy"
 # Tofu Tasks
 # ============================================================================
 
-[tasks.tf-config]
+[tasks."tf:config"]
 description = "Creates a terrafrom config file to override the availability path for this Terraform provider"
 run = "envsubst \"s|\\$GOBIN|$GOBIN|g\" < terraform.tfrc.tmpl > .terraform.tfrc"
 run_windows = "powershell -NoProfile -Command \"(Get-Content terraform.tfrc.tmpl) -replace '\\$GOBIN', $env:GOBIN | Set-Content .terraform.tfrc\""
 sources = ["terraform.tfrc.tmpl"]
 outputs = [".terraform.tfrc"]
 
-[tasks.tf-plan]
+[tasks."tf:plan"]
 description = "Runs tofu init and plan"
 dir = "{{cwd}}"
 run = "tofu init && tofu plan"
-depends = ["tf-config"]
+depends = ["tf:config"]
 
-[tasks.tf-plan-all]
+[tasks."tf:plan-all"]
 description = "Runs tofu init and plan on all directories containing .tf files"
 run = '''
 # Find all directories containing .tf files
@@ -98,13 +99,26 @@ for dir in $tf_dirs; do
   (cd "$dir" && tofu plan) || exit 1
 done
 '''
-depends = ["tf-config"]
+depends = ["tf:config"]
+
+[tasks."tf:docs"]
+description = "Generates documentation"
+dir = "./tools"
+run = "go generate ./..."
 
 # ============================================================================
-# Testing Tasks
+# Code Quality Tasks
 # ============================================================================
 
-[tasks.test]
+[tasks."go:fmt"]
+description = "Formats the Go code"
+run = "gofmt -s -w -e ."
+
+[tasks."go:lint"]
+description = "Runs golangci-lint on the Go code"
+run = "golangci-lint run"
+
+[tasks."go:test"]
 description = "Runs a specific test"
 dir = "{{cwd}}"
 usage = '''
@@ -113,15 +127,6 @@ flag "--path <path>" help="Relative path to directory that contins the test func
 '''
 run = "TF_ACC=1 TF_ACC_TERRAFORM_PATH=\"$(command -v tofu)\" go test -count=1 -v -run=${usage_testname} ${usage_path}"
 
-[tasks.test-all]
+[tasks."go:test-all"]
 description = "Runs all the acceptance tests"
 run = "TF_ACC=1 TF_ACC_TERRAFORM_PATH=\"$(command -v tofu)\" go test -count=1 -v ./..."
-
-# ============================================================================
-# Go Documentation Tasks
-# ============================================================================
-
-[tasks.generate-doc]
-description = "Generates documentation"
-dir = "./tools"
-run = "go generate ./..."
