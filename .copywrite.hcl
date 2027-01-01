@@ -3,7 +3,7 @@ schema_version = 1
 project {
   license          = "MIT"
   copyright_holder = "SnapSoft"
-  copyright_year   = 2026
+  copyright_year   = 2027
 
   header_ignore = [
     # auto-generated files
