@@ -29,6 +29,7 @@ updates:
   - package-ecosystem: "gomod"
     directories:
       - "/"
+      - "/tools"
     schedule:
       interval: "weekly"
       day: "monday"

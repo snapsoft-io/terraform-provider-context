@@ -69,7 +69,7 @@ mise run go:dependency:update-all
 
 To update Go itself, change its version in `mise.toml` first. The task fails if a dependency needs a newer Go version than that.
 
-To clean up and synchronize the project's dependency files (go.mod and go.sum) with your actual source code run the following command:
+To clean up and synchronize the project's dependency files (both `go.mod` and `go.sum` pairs) with your actual source code run the following command:
 
 ```shell
 mise run go:dependency:clean
@@ -93,6 +93,14 @@ If you in the directory where the test is located the  `--path` flag can be skip
 
 ```shell
 mise run go:test <test function name>
+```
+
+### Update copyright headers
+
+To add missing copyright headers and update the years in the existing ones, run:
+
+```shell
+mise run go:headers
 ```
 
 ### Generate documentation

@@ -27,7 +27,7 @@ description = "Installs the Terraform provider"
 run = "go install ."
 
 [tasks."go:dependency:add"]
-description = "Adds a new dependeny to the Terraform provider"
+description = "Adds a new dependency to the Terraform provider"
 usage = '''
 arg "<dependency>" help="Go dependency URL"
 '''
@@ -60,28 +60,33 @@ done
 '''
 
 [tasks."go:dependency:clean"]
-description = "Cleans up the go dependencies"
-run = "go mod tidy"
+description = "Cleans up the go dependencies of every module"
+run = '''
+set -eu
+
+for module in . ./tools; do
+  (cd "$module" && go mod tidy)
+done
+'''
 
 # ============================================================================
 # Tofu Tasks
 # ============================================================================
 
 [tasks."tf:config"]
-description = "Creates a terrafrom config file to override the availability path for this Terraform provider"
-run = "envsubst \"s|\\$GOBIN|$GOBIN|g\" < terraform.tfrc.tmpl > .terraform.tfrc"
+description = "Creates a terraform config file to override the availability path for this Terraform provider"
+# No sources/outputs: mise would skip the task after the repository is moved, and keep the old path in the file.
+run = "sed \"s|\\$GOBIN|$GOBIN|g\" terraform.tfrc.tmpl > .terraform.tfrc"
 run_windows = "powershell -NoProfile -Command \"(Get-Content terraform.tfrc.tmpl) -replace '\\$GOBIN', $env:GOBIN | Set-Content .terraform.tfrc\""
-sources = ["terraform.tfrc.tmpl"]
-outputs = [".terraform.tfrc"]
 
 [tasks."tf:plan"]
 description = "Runs tofu init and plan"
 dir = "{{cwd}}"
 run = "tofu init && tofu plan"
-depends = ["tf:config"]
+depends = ["tf:config", "go:dependency:install"]
 
 [tasks."tf:plan-all"]
-description = "Runs tofu init and plan on all directories containing .tf files"
+description = "Runs tofu plan on all directories containing .tf files"
 run = '''
 # Find all directories containing .tf files
 tf_dirs=$(find ./examples -name "*.tf" -type f -exec dirname {} \; | sort -u)
@@ -91,20 +96,21 @@ if [ -z "$tf_dirs" ]; then
   exit 0
 fi
 
-# Run tofu init and plan in each directory
+# Run tofu plan in each directory. No init: the examples only use this provider, which dev_overrides supplies.
 for dir in $tf_dirs; do
   echo "============================================================================"
-  echo "Running tofu init and plan in $dir"
+  echo "Running tofu plan in $dir"
   echo "============================================================================"
   (cd "$dir" && tofu plan) || exit 1
 done
 '''
-depends = ["tf:config"]
+depends = ["tf:config", "go:dependency:install"]
 
 [tasks."tf:docs"]
 description = "Generates documentation"
 dir = "./tools"
 run = "go generate ./..."
+depends = ["go:headers"]
 
 # ============================================================================
 # Code Quality Tasks
@@ -113,6 +119,11 @@ run = "go generate ./..."
 [tasks."go:fmt"]
 description = "Formats the Go code"
 run = "gofmt -s -w -e ."
+
+[tasks."go:headers"]
+description = "Adds or updates the copyright headers"
+dir = "./tools"
+run = "go run github.com/hashicorp/copywrite headers -d .. --config ../.copywrite.hcl"
 
 [tasks."go:lint"]
 description = "Runs golangci-lint on the Go code"
@@ -123,10 +134,23 @@ description = "Runs a specific test"
 dir = "{{cwd}}"
 usage = '''
 arg "<testname>" help="Test function name"
-flag "--path <path>" help="Relative path to directory that contins the test function" default="."
+flag "--path <path>" help="Relative path to directory that contains the test function" default="."
 '''
-run = "TF_ACC=1 TF_ACC_TERRAFORM_PATH=\"$(command -v tofu)\" go test -count=1 -v -run=${usage_testname} ${usage_path}"
+run = '''
+set -eu
+
+# go test succeeds when no test matches, so check that the test exists.
+tests=$(go test -list "^${usage_testname%%/*}$" "$usage_path") || { echo "$tests" >&2; exit 1; }
+if ! echo "$tests" | grep -q "^Test"; then
+  echo "No test named $usage_testname in $usage_path" >&2
+  exit 1
+fi
+
+TF_ACC=1 TF_ACC_TERRAFORM_PATH="$(command -v tofu)" go test -count=1 -v -run="^${usage_testname}$" "$usage_path"
+'''
+depends = ["tf:config"]
 
 [tasks."go:test-all"]
 description = "Runs all the acceptance tests"
 run = "TF_ACC=1 TF_ACC_TERRAFORM_PATH=\"$(command -v tofu)\" go test -count=1 -v ./..."
+depends = ["tf:config"]
